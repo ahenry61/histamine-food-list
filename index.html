@@ -14,6 +14,11 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f0e8dc; }
     ::-webkit-scrollbar-thumb { background: #b0a090; border-radius: 3px; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .alt-card { animation: fadeSlideIn 0.3s ease forwards; }
   </style>
 </head>
 <body>
@@ -101,6 +106,148 @@
       }
     };
 
+    const alternatives = {
+      "Arugula": ["Lettuce","Watercress","Chicory"],
+      "Broccoli": ["Cauliflower","Cabbage","Bok Choy"],
+      "Broccoli Sprouts": ["Alfalfa Sprouts","Beet Greens","Lettuce"],
+      "Broccolini": ["Cauliflower","Cabbage","Bok Choy"],
+      "Chard": ["Beet Greens","Turnip Greens","Lettuce"],
+      "Collard Greens": ["Kale","Cabbage","Turnip Greens"],
+      "Kohlrabi": ["Turnip","Swede","Cabbage"],
+      "Leek": ["Spring Onion","Chives","Shallots"],
+      "Mushrooms": ["Zucchini","Celery","Cucumber"],
+      "Mustard Greens": ["Kale","Turnip Greens","Watercress"],
+      "Radicchio": ["Endive","Chicory","Lettuce"],
+      "Spinach": ["Kale","Lettuce","Beet Greens"],
+      "Pumpkin": ["Squash","Sweet Potato","Taro"],
+      "Bell Pepper": ["Cucumber","Zucchini","Celery"],
+      "Cayenne": ["Fresh Herbs","Sea Salt","Lemongrass"],
+      "Chili Pepper": ["Fresh Herbs","Garlic","Lemongrass"],
+      "Eggplant": ["Zucchini","Squash","Celery"],
+      "Tomato": ["Cucumber","Zucchini","Beet Greens"],
+      "Potatoes": ["Sweet Potato","Taro","Cassava"],
+      "Sweet Peppers": ["Cucumber","Zucchini","Celery"],
+      "Sauerkraut": ["Fresh Cabbage","Fennel","Cauliflower"],
+      "Kimchi": ["Fresh Cabbage","Bok Choy","Daikon"],
+      "Pickles": ["Fresh Cucumber","Celery","Fennel"],
+      "Avocado (Ripe)": ["Avocado (Firm, 1/2)","Peach","Pear"],
+      "Banana (Ripe)": ["Banana (Firm, 1/2)","Peach","Nectarine"],
+      "Raspberry": ["Blueberries","Peach","Apple"],
+      "Strawberry": ["Blueberries","Cantaloupe","Peach"],
+      "Figs (Fresh)": ["Pear","Peach","Nectarine"],
+      "Orange": ["Apple","Pear","Peach"],
+      "Lemon": ["Apple","Pear","Citric Acid (small amounts)"],
+      "Lime": ["Apple","Pear","Peach"],
+      "Grapefruit": ["Apple","Pear","Honeydew"],
+      "Mango": ["Peach","Nectarine","Cantaloupe"],
+      "Pineapple": ["Cantaloupe","Honeydew","Apple"],
+      "Watermelon": ["Cantaloupe","Honeydew","Peach"],
+      "Kiwifruit": ["Apple","Pear","Peach"],
+      "Papaya": ["Peach","Nectarine","Cantaloupe"],
+      "Dragon-fruit": ["Apple","Peach","Pear"],
+      "Dates": ["Apple","Pear","Peach"],
+      "Grape": ["Blueberries","Apple","Pear"],
+      "Plum": ["Peach","Nectarine","Apple"],
+      "Raisin": ["Fresh Apple","Fresh Pear","Fresh Peach"],
+      "All Dried Fruit": ["Fresh Apple","Fresh Pear","Fresh Peach"],
+      "Bread": ["Rice Cakes","Rice Flour Wraps","Quinoa"],
+      "Sourdough": ["Rice Cakes","Quinoa","Millet"],
+      "Bagel": ["Rice Cakes","Quinoa","Teff Flatbread"],
+      "Croissants": ["Rice Cakes","Flatbread","Quinoa"],
+      "Pita Bread": ["Rice Cakes","Corn Tortilla","Millet Flatbread"],
+      "Pizza Dough": ["Rice Flour Base","Quinoa Base","Cauliflower Base"],
+      "English Muffins": ["Rice Cakes","Flatbread","Oat Cakes"],
+      "Baguette": ["Rice Cakes","Flatbread","Corn (fresh)"],
+      "Baker's Yeast": ["Baking Soda","Baking Powder","Cream of Tartar"],
+      "Breadcrumbs": ["Rice Flour","Tapioca Starch","Crushed Rice Cakes"],
+      "Chicken Fat": ["Coconut Oil","Ghee","Olive Oil"],
+      "Duck Fat": ["Coconut Oil","Ghee","Butter"],
+      "Lard": ["Coconut Oil","Butter","Ghee"],
+      "Suet": ["Coconut Oil","Butter","Ghee"],
+      "Tallow": ["Coconut Oil","Ghee","Olive Oil"],
+      "Almond Oil": ["Coconut Oil","Olive Oil","Macadamia Oil"],
+      "Avocado Oil": ["Coconut Oil","Olive Oil","Macadamia Oil"],
+      "Sesame Oil": ["Coconut Oil","Olive Oil","Flax Oil"],
+      "Walnut Oil": ["Macadamia Oil","Flax Oil","Hemp Oil"],
+      "Canola": ["Coconut Oil","Olive Oil","Ghee"],
+      "Mayonnaise": ["Ghee","Olive Oil","Coconut Oil"],
+      "Sunflower Oil": ["Coconut Oil","Olive Oil","Macadamia Oil"],
+      "Soybean Oil": ["Coconut Oil","Olive Oil","Flax Oil"],
+      "Margarine": ["Butter","Ghee","Coconut Oil"],
+      "Almond": ["Chia Seeds","Hemp Seeds","Flax Seeds"],
+      "Walnuts": ["Chia Seeds","Hemp Seeds","Flax Seeds"],
+      "All Nut Butters": ["Hemp Seeds (ground)","Chia Seeds","Coconut Butter"],
+      "Peanuts": ["Chia Seeds","Hemp Seeds","Flax Seeds"],
+      "Tahini": ["Hemp Seeds","Chia Seeds","Flax Seeds"],
+      "Pumpkin Seed": ["Chia Seeds","Hemp Seeds","Poppy Seeds"],
+      "Sunflower Seed": ["Chia Seeds","Hemp Seeds","Flax Seeds"],
+      "Bacon": ["Chicken","Turkey","Lamb"],
+      "Salami": ["Fresh Chicken","Fresh Turkey","Fresh Lamb"],
+      "Ham": ["Fresh Chicken","Fresh Turkey","Veal"],
+      "Smoked Meat": ["Fresh Chicken","Fresh Lamb","Rabbit"],
+      "Canned Meat": ["Fresh Chicken","Fresh Turkey","Fresh Lamb"],
+      "Anchovy": ["Fresh Cod","Fresh Chicken","Lamb"],
+      "Sardines": ["Fresh Cod","Fresh Chicken","Fresh Trout"],
+      "Mackerel": ["Fresh Cod","Fresh Chicken","Turkey"],
+      "Herring": ["Fresh Cod","Chicken","Turkey"],
+      "Cold Cuts": ["Fresh Chicken","Fresh Turkey","Fresh Lamb"],
+      "Tempeh": ["Fresh Chicken","Turkey","Hemp Protein"],
+      "Tofu": ["Fresh Chicken","Turkey","Whey Protein"],
+      "Egg Whites": ["Egg Yolks Only","Duck Eggs","Fresh Chicken"],
+      "Tuna": ["Fresh Cod","Fresh Chicken","Fresh Trout"],
+      "Salmon": ["Fresh Cod","Fresh Chicken","Fresh Trout"],
+      "Prawns": ["Fresh Cod","Chicken","Lamb"],
+      "Crab": ["Fresh Cod","Chicken","Turkey"],
+      "Lobster": ["Fresh Cod","Chicken","Turkey"],
+      "Cheddar": ["Ricotta","Quark","Cottage Cheese"],
+      "Gruyere": ["Ricotta","Cottage Cheese","Buffalo Mozzarella (fresh)"],
+      "Goat Cheese": ["Ricotta","Quark","Cottage Cheese"],
+      "Mozzarella (cow)": ["Buffalo Mozzarella (fresh)","Ricotta","Cottage Cheese"],
+      "All Other Cheeses": ["Ricotta","Cottage Cheese","Quark"],
+      "Commercial Yogurt": ["Yogurt (homemade)","Yogurt Cheese","Goats Milk"],
+      "Almond Milk": ["Cows Milk (raw)","Goats Milk","Coconut Milk"],
+      "Condensed Milk": ["Cows Milk (raw)","Goats Milk","Coconut Cream"],
+      "UHT Milk": ["Cows Milk (raw)","Goats Milk","Butter Milk"],
+      "Soy Milk": ["Cows Milk (raw)","Goats Milk","Coconut Milk"],
+      "Coffee": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Black Tea": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Chai": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Wine": ["Spring Water","Chamomile Tea","Sparkling Water"],
+      "Beer": ["Spring Water","Ginger Tea","Sparkling Water"],
+      "Champagne": ["Sparkling Water","Club Soda","Ginger Tea"],
+      "Gin": ["Spring Water","Ginger Tea","Sparkling Water"],
+      "Vodka": ["Spring Water","Ginger Tea","Sparkling Water"],
+      "Rum": ["Spring Water","Chamomile Tea","Ginger Tea"],
+      "Brandy": ["Ginger Tea","Chamomile Tea","Spring Water"],
+      "Energy Drinks": ["Spring Water","Ginger Tea","Chamomile Tea"],
+      "Soda Drinks": ["Sparkling Water","Club Soda","Spring Water"],
+      "Lemonade": ["Spring Water","Ginger Tea","Chamomile Tea"],
+      "Yerba Mate": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Peppermint Tea": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Rosehip Tea": ["Ginger Tea","Chamomile Tea","Fresh Herb Tea"],
+      "Chocolate": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Cacao": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Cocoa Powder": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "White Sugar": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Cane Sugar": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Corn Syrup": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Coconut Sugar": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Agave Nectar": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Stevia": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Molasses": ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+      "Soy Sauce": ["Sea Salt","Himalayan Salt","Fresh Herbs"],
+      "Vinegar": ["Citric Acid","Sea Salt","Fresh Herbs"],
+      "Mustard": ["Fresh Herbs","Sea Salt","Garlic"],
+      "Worcestershire": ["Sea Salt","Fresh Herbs","Citric Acid"],
+      "Nutritional Yeast": ["Sea Salt","Fresh Herbs","Turmeric"],
+      "Tomato Paste": ["Zucchini Purée","Sweet Potato Purée","Beet Greens Purée"],
+      "Fish Sauce": ["Sea Salt","Himalayan Salt","Fresh Herbs"],
+      "Tamari Sauce": ["Sea Salt","Fresh Herbs","Citric Acid"],
+      "Yeast Extracts": ["Fresh Herbs","Sea Salt","Turmeric"],
+      "Stock Cubes": ["Homemade Broth","Sea Salt","Fresh Herbs"],
+      "Stock (Carton)": ["Homemade Broth","Sea Salt","Fresh Herbs"],
+    };
+
     const levels = ["Low", "Medium", "High", "Very High", "Avoid"];
     const levelConfig = {
       Low:         { color: "#2d7a4f", bg: "#e8f5ee", label: "✓ Low" },
@@ -114,6 +261,58 @@
       "Nuts & Seeds":"🌰",Legumes:"🫘",Protein:"🥩",Dairy:"🧀",
       Beverages:"🥤",Sweeteners:"🍯",Other:"🧂"
     };
+
+    function getAlternatives(item, category) {
+      if (alternatives[item]) return { alts: alternatives[item], specific: true };
+      for (const [key, vals] of Object.entries(alternatives)) {
+        if (item.toLowerCase().includes(key.toLowerCase()) || key.toLowerCase().includes(item.toLowerCase())) {
+          return { alts: vals, specific: true };
+        }
+      }
+      const catLow = (foodData[category]?.Low || []).filter(f => f && f.length > 0).slice(0, 3);
+      if (catLow.length > 0) return { alts: catLow, specific: false };
+      return null;
+    }
+
+    function AlternativesBox({ item, category }) {
+      const result = getAlternatives(item, category);
+      if (!result) return null;
+      const { alts, specific } = result;
+
+      return (
+        <div className="alt-card" style={{
+          marginTop: "14px", padding: "14px 16px",
+          background: "linear-gradient(135deg, #e8f5ee 0%, #f0faf4 100%)",
+          borderRadius: "12px",
+          border: "1px solid #2d7a4f30",
+          borderLeft: "4px solid #2d7a4f"
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "7px", marginBottom: "10px" }}>
+            <span style={{ fontSize: "17px" }}>💡</span>
+            <span style={{ fontWeight: "700", fontSize: "12px", color: "#2d7a4f", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+              Try These Lower Histamine Alternatives
+            </span>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {alts.map((alt, i) => (
+              <span key={i} style={{
+                padding: "6px 13px", borderRadius: "20px",
+                background: "#fff", border: "1px solid #2d7a4f50",
+                color: "#2d7a4f", fontSize: "13px", fontWeight: "600",
+                boxShadow: "0 1px 4px rgba(45,122,79,0.1)"
+              }}>
+                ✓ {alt}
+              </span>
+            ))}
+          </div>
+          {!specific && (
+            <p style={{ fontSize: "11px", color: "#5a9a74", marginTop: "9px", fontStyle: "italic" }}>
+              General low-histamine options from the same food group
+            </p>
+          )}
+        </div>
+      );
+    }
 
     function App() {
       const [search, setSearch] = useState("");
@@ -137,6 +336,7 @@
       }, [search]);
 
       const categories = ["All", ...Object.keys(foodData)];
+      const needsAlts = (level) => ["High","Very High","Avoid"].includes(level);
 
       return (
         <div style={{fontFamily:"Georgia,'Times New Roman',serif",minHeight:"100vh",background:"#f5f0e8",color:"#2c2416"}}>
@@ -148,7 +348,7 @@
             <div style={{maxWidth:"520px",margin:"0 auto",position:"relative"}}>
               <input
                 type="text" value={search} onChange={e=>setSearch(e.target.value)}
-                placeholder="Search any food... e.g. avocado, salmon, cheddar"
+                placeholder="Search any food... e.g. tomato, wine, cheddar"
                 style={{width:"100%",padding:"16px 20px 16px 48px",borderRadius:"50px",border:"2px solid rgba(255,255,255,0.15)",background:"rgba(255,255,255,0.97)",fontSize:"16px",fontFamily:"Georgia,serif",color:"#2c2416",outline:"none",boxShadow:"0 8px 32px rgba(0,0,0,0.3)"}}
               />
               <span style={{position:"absolute",left:"18px",top:"50%",transform:"translateY(-50%)",fontSize:"20px",pointerEvents:"none"}}>🔍</span>
@@ -169,25 +369,28 @@
             {searchResults !== null ? (
               <div>
                 <div style={{marginBottom:"20px"}}>
-                  <h2 style={{fontWeight:"400",fontSize:"22px",margin:"0 0 4px"}}>Search results for <em>"{search}"</em></h2>
+                  <h2 style={{fontWeight:"400",fontSize:"22px",margin:"0 0 4px"}}>Results for <em>"{search}"</em></h2>
                   <p style={{color:"#7a6a54",margin:0,fontSize:"14px"}}>{searchResults.length===0?"No foods found.":`${searchResults.length} result${searchResults.length!==1?"s":""} found`}</p>
                 </div>
                 {searchResults.length===0 ? (
                   <div style={{textAlign:"center",padding:"60px 20px",background:"#fff",borderRadius:"16px",border:"1px solid #e8dfd0"}}>
                     <div style={{fontSize:"48px",marginBottom:"16px"}}>🤔</div>
-                    <p style={{color:"#7a6a54",fontSize:"16px"}}>No foods matched your search. Try a different term.</p>
+                    <p style={{color:"#7a6a54",fontSize:"16px"}}>No foods matched. Try a different spelling or term.</p>
                   </div>
                 ) : (
-                  <div style={{display:"grid",gap:"12px"}}>
+                  <div style={{display:"grid",gap:"16px"}}>
                     {searchResults.map(({item,level,category},i)=>{
                       const cfg=levelConfig[level];
                       return (
-                        <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:"#fff",borderRadius:"12px",padding:"16px 20px",border:`1px solid ${cfg.color}25`,borderLeft:`4px solid ${cfg.color}`,boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}}>
-                          <div>
-                            <span style={{fontSize:"18px",fontWeight:"600",color:"#2c2416"}}>{item}</span>
-                            <span style={{marginLeft:"10px",fontSize:"13px",color:"#9a8a74"}}>{categoryIcons[category]} {category}</span>
+                        <div key={i} style={{background:"#fff",borderRadius:"16px",padding:"18px 20px",border:`1px solid ${cfg.color}25`,borderLeft:`4px solid ${cfg.color}`,boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>
+                            <div>
+                              <span style={{fontSize:"20px",fontWeight:"600",color:"#2c2416"}}>{item}</span>
+                              <span style={{marginLeft:"10px",fontSize:"13px",color:"#9a8a74"}}>{categoryIcons[category]} {category}</span>
+                            </div>
+                            <span style={{padding:"6px 14px",borderRadius:"20px",background:cfg.bg,color:cfg.color,fontSize:"13px",fontWeight:"700",border:`1px solid ${cfg.color}40`,whiteSpace:"nowrap"}}>{cfg.label}</span>
                           </div>
-                          <span style={{padding:"6px 14px",borderRadius:"20px",background:cfg.bg,color:cfg.color,fontSize:"13px",fontWeight:"700",border:`1px solid ${cfg.color}40`,whiteSpace:"nowrap"}}>{cfg.label}</span>
+                          {needsAlts(level) && <AlternativesBox item={item} category={category} />}
                         </div>
                       );
                     })}
@@ -196,7 +399,6 @@
               </div>
             ) : (
               <div>
-                {/* Category tabs */}
                 <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"20px"}}>
                   {categories.map(cat=>(
                     <button key={cat} onClick={()=>setActiveCategory(cat)} style={{padding:"8px 16px",borderRadius:"24px",border:"1px solid",cursor:"pointer",fontSize:"13px",fontFamily:"Georgia,serif",background:activeCategory===cat?"#1a3c2e":"#fff",color:activeCategory===cat?"#f0e6d0":"#4a3a28",borderColor:activeCategory===cat?"#1a3c2e":"#d0c8bc",fontWeight:activeCategory===cat?"600":"400"}}>
@@ -204,7 +406,6 @@
                     </button>
                   ))}
                 </div>
-                {/* Level filter */}
                 <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"28px",alignItems:"center"}}>
                   <span style={{fontSize:"13px",color:"#7a6a54"}}>Filter by level:</span>
                   {["All",...levels].map(lv=>(
@@ -213,7 +414,6 @@
                     </button>
                   ))}
                 </div>
-                {/* Food cards */}
                 <div style={{display:"grid",gap:"24px"}}>
                   {Object.entries(foodData).filter(([cat])=>activeCategory==="All"||cat===activeCategory).map(([cat,catData])=>{
                     const filteredLevels=levels.filter(lv=>{
