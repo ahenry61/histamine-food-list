@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Histamine Food List</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #f5f0e8; font-family: Georgia, 'Times New Roman', serif; color: #2c2416; }
+    input:focus { outline: 2px solid #2d7a4f; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f0e8dc; }
+    ::-webkit-scrollbar-thumb { background: #b0a090; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const foodData = {
+      Vegetables: {
+        Low: ["Alfalfa","Artichoke","Asparagus","Beet Greens","Bok Choy","Brussel Sprouts","Celery","Chicory","Cucumber","Dandelion","Fennel","Green Beans","Lettuce","Snow Peas","Snap Peas","Turnip Greens","Watercress","Zucchini","All Fresh Herbs","All Sprouts","Beets","Cassava","Chestnuts","Garlic","Jicama","Parsnip","Sweet Potato","Swede","Turnip","Water Chestnuts","Yam","Squash","Okra","Spaghetti Squash","Sweet Corn","Taro"],
+        Medium: ["Bamboo Shoots","Cabbage","Cauliflower","Chives","Endive","Kale","Radish Leaves","Mizuna","Spring Onion","Shallots","Carrots","Celeriac","Daikon","Onion","Radish"],
+        High: ["Arugula","Broccoli Sprouts","Broccoli","Broccolini","Chard","Collard Greens","Kohlrabi","Leek","Mushrooms","Mustard Greens","Radicchio","Spinach","Pumpkin"],
+        "Very High": ["Gherkin","Olives","Onions (pickled)","Pickles","Sauerkraut","Truffles","Beet (pickled)","Kimchi","Algae","Chlorella","Spirulina","Seaweed","Dulce","Irish Moss","Nori","Bladderwrack","Kelp","Kombu","Wakame","Sea Lettuce","Bell Pepper","Cayenne","Chili Pepper","Eggplant","Goji Berry","Habanero","Jalapeno","Paprika","Poblano","Potatoes","Sweet Peppers","Tobacco","Tomatillo","Tomato"],
+        Avoid: ["All Processed Foods"]
+      },
+      Fruit: {
+        Low: ["Apple","Apricot","Blackberries","Blueberries","Boysenberries","Cantaloupe","Cherry","Elderberries","Honeydew","Loquat","Lychee","Mulberries","Asian Pear","Nectarine","Peach","Pear","Persimmon","Plantain","Pomegranate","Rhubarb","Star Fruit","Banana Flour","Plantain Flour"],
+        Medium: ["Avocado (Firm, 1/2)","Banana (Firm, 1/2)","Coconut Flesh (Fresh)","Cranberry","Currants"],
+        High: ["Avocado (Ripe)","Banana (Ripe)","Figs (Fresh)","Raspberry","Strawberry","Grapefruit","Kumquats","Orange","Lemon","Lime","Mandarin","Dragon-fruit","Guava","Jackfruit","Kiwifruit","Mango","Papaya","Passion Fruit","Pineapple","Watermelon"],
+        "Very High": ["Dates","Grape","Plum","Prune","Raisin","All Dried Fruit"],
+        Avoid: ["All Processed Foods"]
+      },
+      Grains: {
+        Low: ["Brown Rice","Rice Pasta","Rice Flour","Rice Cakes","Rice Cereal","White Rice","Barley","Farro","Durum","Bulgar","Kamut","Oats (steel cut)","Rye","Semolina","Spelt","Amaranth","Corn (fresh)","Millet","Polenta/Grits","Quinoa","Sago","Sorghum","Tapioca","Teff"],
+        Medium: ["Biscuits","Flatbread","Scones","Crackers","Wheat"],
+        High: ["Bagel","Baguette","Bread","Croissants","Crumpets","English Muffins","Focaccia","Flavored Rice Cakes","Pumpernickel","Pita Bread","Pizza Dough","Sourdough"],
+        "Very High": ["Baker's Yeast","Breadcrumbs","Carob","Wheat Germ"],
+        Avoid: ["All baked goods with artificial ingredients or preservatives"]
+      },
+      Fats: {
+        Low: ["Coconut Oil","Olive Oil","Red Palm Oil","Butter","Ghee","Hemp Oil","Flax Oil","Macadamia Oil"],
+        Medium: ["Coconut Cream","Coconut Butter","Coconut Milk"],
+        High: ["Chicken Fat","Duck Fat","Lard","Suet","Tallow"],
+        "Very High": ["Almond Oil","Avocado Oil","Sesame Oil","Walnut Oil"],
+        Avoid: ["Canola","Mayonnaise","Grapeseed Oil","Margarine","Peanut Oil","Safflower","Soybean Oil","Sunflower Oil"]
+      },
+      "Nuts & Seeds": {
+        Low: ["Chia Seeds","Flax Seeds","Hemp Seeds","Linseed","Poppy Seeds","Sesame Seeds"],
+        Medium: ["Cashew Nut","Coconut Flesh (Fresh)"],
+        High: ["Almond","Brazil Nut","Hazel Nut","Macadamia","Pecan","Pine Nut","Pistachio","Anise","Cinnamon","Cloves","Cocoa","Coffee","Coriander","Mustard Seed","Nutmeg","Paprika Seed","Pumpkin Seed","Sunflower Seed"],
+        "Very High": ["All Nut Butters","Almond Flour","Mixed Nuts","Walnuts","Seed Butter","Buckwheat","Tahini"],
+        Avoid: ["Peanuts","Wheat Germ"]
+      },
+      Legumes: {
+        Low: [],
+        Medium: [],
+        High: [],
+        "Very High": ["Adzuki Beans","Black Beans","Borlotti Beans","Broad Beans","Fava Beans","Garbanzo Beans","Kidney Beans","Lentils","Lima Beans","Mung Beans","Navy Beans","Pinto Beans","Soybeans","Green Peas"],
+        Avoid: ["Peanuts"]
+      },
+      Protein: {
+        Low: ["Chicken","Goose","Quail","Turkey","Farm-Direct Beef","Bison/Buffalo","Lamb","Rabbit","Veal","Venison","Hemp Protein","Whey Protein"],
+        Medium: ["Duck","Duck Eggs","Egg Yolks Only"],
+        High: ["Beef","Pork","Egg Whites","Goose Eggs","Tuna","Cod","Salmon","Trout","Marlin","Sashimi","Clam","Scallops","Crayfish","Mussel","Oyster","Squid","Prawns","Crab","Lobster","Brain","Liver","Heart","Kidneys","Sweetbreads","Tongue"],
+        "Very High": ["Fish (Not Fresh)","Anchovy","Herring","Mackerel","Sardines","Bacon","Caviar","Dried Jerky","Ham","Pastes","Salami","Smoked Meat","Canned Meat"],
+        Avoid: ["Cold Cuts","Fish Sticks","Hydrolyzed Vegetable Protein","Soy Protein","Vegetable Protein (TVP)","Tempeh","Tofu","All Processed Meats"]
+      },
+      Dairy: {
+        Low: ["Butter","Ghee","Whey Protein","Buffalo Mozzarella (fresh)"],
+        Medium: ["Cottage Cheese","Quark","Ricotta","Yogurt Cheese","Butter Milk","Goats Milk","Cows Milk (raw)","Cream","Sour Cream","Yogurt (homemade)"],
+        High: ["Cheddar","Gruyere","Goat Cheese","Mozzarella (cow)"],
+        "Very High": ["All Other Cheeses","Commercial Yogurt","Raw Milk Cheese","Almond Milk"],
+        Avoid: ["Condensed Milk","Milk Powder","Processed Cheese","UHT Milk","Soy Milk"]
+      },
+      Beverages: {
+        Low: ["Ginger Tea","Fresh Herb Tea","Chamomile Tea","Spring Water"],
+        Medium: ["Club Soda","Fruit Juice","Green Tea","Sparkling Water"],
+        High: ["Tonic Water","Black Tea","Chai","Lemon Myrtle Tea","Peppermint Tea","Rosehip Tea","Yerba Mate","Coffee","Cocoa","Gin","Rum","Sake","Vodka"],
+        "Very High": ["Beer","Champagne","Cider","Wine","Brandy","Liquor","Port","Scotch","Sherry"],
+        Avoid: ["Soda Drinks","Energy Drinks","Flavored Drinks","Fruit Juices","Lemonade"]
+      },
+      Sweeteners: {
+        Low: ["Raw Honey (sparse)","Pure Maple Syrup (sparse)"],
+        Medium: [],
+        High: [],
+        "Very High": ["Cacao","Carob","Chocolate","Cocoa Powder","Licorice","Malt Extract","Marzipan","White Chocolate"],
+        Avoid: ["Agave Nectar","Aspartame","Brown Rice Syrup","Cane Sugar","Caramel","Coconut Sugar","Corn Syrup","Equal","Golden Syrup","Icing Sugar","Malt Syrup","Molasses","Processed Honey","Splenda","Stevia","White Sugar"]
+      },
+      Other: {
+        Low: ["Baking Soda","Citric Acid","Cream of Tartar","Himalayan Salt","Horseradish","Lemongrass","Pectin","Saffron","Sea Salt"],
+        Medium: ["Baking Powder","Gelatin","Fresh Pepper","Tamarind","Turmeric","Vanilla Extract"],
+        High: ["White Pepper","Black Pepper (not fresh)"],
+        "Very High": ["Vinegar","Nutritional Yeast","Brewer's Yeast","Fish Sauce","Mustard","Oyster Sauce","Soy Sauce","Tamari Sauce","Tandoori","Teriyaki","Wasabi","Worcestershire"],
+        Avoid: ["Additives","Carrageenan","Folic Acid","Guar Gum","Preservatives","Stock Cubes","Table Salt (Iodized)","Tomato Paste","Stock (Carton)","Yeast Extracts"]
+      }
+    };
+
+    const levels = ["Low", "Medium", "High", "Very High", "Avoid"];
+    const levelConfig = {
+      Low:         { color: "#2d7a4f", bg: "#e8f5ee", label: "✓ Low" },
+      Medium:      { color: "#8a6200", bg: "#fff8e1", label: "◐ Medium" },
+      High:        { color: "#b84c00", bg: "#fff0e6", label: "↑ High" },
+      "Very High": { color: "#9b1c1c", bg: "#fde8e8", label: "⚠ Very High" },
+      Avoid:       { color: "#4b0082", bg: "#f3e8ff", label: "✕ Avoid" },
+    };
+    const categoryIcons = {
+      Vegetables:"🥦",Fruit:"🍎",Grains:"🌾",Fats:"🫒",
+      "Nuts & Seeds":"🌰",Legumes:"🫘",Protein:"🥩",Dairy:"🧀",
+      Beverages:"🥤",Sweeteners:"🍯",Other:"🧂"
+    };
+
+    function App() {
+      const [search, setSearch] = useState("");
+      const [activeCategory, setActiveCategory] = useState("All");
+      const [activeLevel, setActiveLevel] = useState("All");
+
+      const searchResults = useMemo(() => {
+        if (!search.trim()) return null;
+        const q = search.trim().toLowerCase();
+        const results = [];
+        for (const [cat, catData] of Object.entries(foodData)) {
+          for (const [level, items] of Object.entries(catData)) {
+            for (const item of items) {
+              if (item.toLowerCase().includes(q)) {
+                results.push({ item, level, category: cat });
+              }
+            }
+          }
+        }
+        return results;
+      }, [search]);
+
+      const categories = ["All", ...Object.keys(foodData)];
+
+      return (
+        <div style={{fontFamily:"Georgia,'Times New Roman',serif",minHeight:"100vh",background:"#f5f0e8",color:"#2c2416"}}>
+          {/* Header */}
+          <div style={{background:"linear-gradient(135deg,#1a3c2e 0%,#2d5a40 50%,#1a3c2e 100%)",padding:"40px 24px 32px",textAlign:"center"}}>
+            <p style={{color:"#a8c5b0",fontSize:"12px",letterSpacing:"4px",textTransform:"uppercase",margin:"0 0 8px"}}>OPTIM8 HEALTH & WELLNESS</p>
+            <h1 style={{margin:"0 0 8px",fontSize:"clamp(26px,5vw,46px)",fontWeight:"400",color:"#f0e6d0",letterSpacing:"2px"}}>The Histamine Food List</h1>
+            <p style={{color:"#8aad96",margin:"0 0 32px",fontSize:"15px",fontStyle:"italic"}}>Know what you eat · Manage your symptoms</p>
+            <div style={{maxWidth:"520px",margin:"0 auto",position:"relative"}}>
+              <input
+                type="text" value={search} onChange={e=>setSearch(e.target.value)}
+                placeholder="Search any food... e.g. avocado, salmon, cheddar"
+                style={{width:"100%",padding:"16px 20px 16px 48px",borderRadius:"50px",border:"2px solid rgba(255,255,255,0.15)",background:"rgba(255,255,255,0.97)",fontSize:"16px",fontFamily:"Georgia,serif",color:"#2c2416",outline:"none",boxShadow:"0 8px 32px rgba(0,0,0,0.3)"}}
+              />
+              <span style={{position:"absolute",left:"18px",top:"50%",transform:"translateY(-50%)",fontSize:"20px",pointerEvents:"none"}}>🔍</span>
+              {search && <button onClick={()=>setSearch("")} style={{position:"absolute",right:"16px",top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",fontSize:"20px",color:"#888"}}>×</button>}
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div style={{background:"#fff",borderBottom:"1px solid #e0d8cc",padding:"12px 20px",display:"flex",gap:"8px",flexWrap:"wrap",justifyContent:"center"}}>
+            {levels.map(lv=>(
+              <span key={lv} style={{display:"inline-flex",alignItems:"center",gap:"6px",padding:"5px 12px",borderRadius:"20px",background:levelConfig[lv].bg,color:levelConfig[lv].color,fontSize:"13px",fontWeight:"600",border:`1px solid ${levelConfig[lv].color}30`}}>
+                {levelConfig[lv].label}
+              </span>
+            ))}
+          </div>
+
+          <div style={{maxWidth:"1200px",margin:"0 auto",padding:"24px 16px"}}>
+            {searchResults !== null ? (
+              <div>
+                <div style={{marginBottom:"20px"}}>
+                  <h2 style={{fontWeight:"400",fontSize:"22px",margin:"0 0 4px"}}>Search results for <em>"{search}"</em></h2>
+                  <p style={{color:"#7a6a54",margin:0,fontSize:"14px"}}>{searchResults.length===0?"No foods found.":`${searchResults.length} result${searchResults.length!==1?"s":""} found`}</p>
+                </div>
+                {searchResults.length===0 ? (
+                  <div style={{textAlign:"center",padding:"60px 20px",background:"#fff",borderRadius:"16px",border:"1px solid #e8dfd0"}}>
+                    <div style={{fontSize:"48px",marginBottom:"16px"}}>🤔</div>
+                    <p style={{color:"#7a6a54",fontSize:"16px"}}>No foods matched your search. Try a different term.</p>
+                  </div>
+                ) : (
+                  <div style={{display:"grid",gap:"12px"}}>
+                    {searchResults.map(({item,level,category},i)=>{
+                      const cfg=levelConfig[level];
+                      return (
+                        <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:"#fff",borderRadius:"12px",padding:"16px 20px",border:`1px solid ${cfg.color}25`,borderLeft:`4px solid ${cfg.color}`,boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}}>
+                          <div>
+                            <span style={{fontSize:"18px",fontWeight:"600",color:"#2c2416"}}>{item}</span>
+                            <span style={{marginLeft:"10px",fontSize:"13px",color:"#9a8a74"}}>{categoryIcons[category]} {category}</span>
+                          </div>
+                          <span style={{padding:"6px 14px",borderRadius:"20px",background:cfg.bg,color:cfg.color,fontSize:"13px",fontWeight:"700",border:`1px solid ${cfg.color}40`,whiteSpace:"nowrap"}}>{cfg.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                {/* Category tabs */}
+                <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"20px"}}>
+                  {categories.map(cat=>(
+                    <button key={cat} onClick={()=>setActiveCategory(cat)} style={{padding:"8px 16px",borderRadius:"24px",border:"1px solid",cursor:"pointer",fontSize:"13px",fontFamily:"Georgia,serif",background:activeCategory===cat?"#1a3c2e":"#fff",color:activeCategory===cat?"#f0e6d0":"#4a3a28",borderColor:activeCategory===cat?"#1a3c2e":"#d0c8bc",fontWeight:activeCategory===cat?"600":"400"}}>
+                      {cat!=="All"?`${categoryIcons[cat]} `:""}{cat}
+                    </button>
+                  ))}
+                </div>
+                {/* Level filter */}
+                <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"28px",alignItems:"center"}}>
+                  <span style={{fontSize:"13px",color:"#7a6a54"}}>Filter by level:</span>
+                  {["All",...levels].map(lv=>(
+                    <button key={lv} onClick={()=>setActiveLevel(lv)} style={{padding:"6px 14px",borderRadius:"20px",border:"1px solid",cursor:"pointer",fontSize:"12px",fontFamily:"Georgia,serif",background:activeLevel===lv?(lv==="All"?"#2c2416":levelConfig[lv].bg):"transparent",color:activeLevel===lv?(lv==="All"?"#f0e6d0":levelConfig[lv].color):"#7a6a54",borderColor:activeLevel===lv?(lv==="All"?"#2c2416":levelConfig[lv].color):"#d0c8bc",fontWeight:activeLevel===lv?"700":"400"}}>
+                      {lv==="All"?"All Levels":lv}
+                    </button>
+                  ))}
+                </div>
+                {/* Food cards */}
+                <div style={{display:"grid",gap:"24px"}}>
+                  {Object.entries(foodData).filter(([cat])=>activeCategory==="All"||cat===activeCategory).map(([cat,catData])=>{
+                    const filteredLevels=levels.filter(lv=>{
+                      if(activeLevel!=="All"&&lv!==activeLevel)return false;
+                      return catData[lv]&&catData[lv].length>0;
+                    });
+                    if(filteredLevels.length===0)return null;
+                    return (
+                      <div key={cat} style={{background:"#fff",borderRadius:"20px",overflow:"hidden",boxShadow:"0 4px 20px rgba(0,0,0,0.07)",border:"1px solid #e8dfd0"}}>
+                        <div style={{background:"linear-gradient(135deg,#1a3c2e,#2d5a40)",padding:"18px 24px",display:"flex",alignItems:"center",gap:"12px"}}>
+                          <span style={{fontSize:"28px"}}>{categoryIcons[cat]}</span>
+                          <h2 style={{margin:0,color:"#f0e6d0",fontSize:"22px",fontWeight:"400",letterSpacing:"1px"}}>{cat}</h2>
+                        </div>
+                        <div style={{overflowX:"auto"}}>
+                          <div style={{display:"grid",gridTemplateColumns:`repeat(${filteredLevels.length},minmax(140px,1fr))`,minWidth:filteredLevels.length>3?"600px":"auto"}}>
+                            {filteredLevels.map(level=>{
+                              const cfg=levelConfig[level];
+                              const items=catData[level]||[];
+                              return (
+                                <div key={level} style={{borderRight:"1px solid #f0e8dc"}}>
+                                  <div style={{background:cfg.bg,padding:"12px 16px",borderBottom:`2px solid ${cfg.color}40`,textAlign:"center"}}>
+                                    <span style={{color:cfg.color,fontWeight:"700",fontSize:"13px",textTransform:"uppercase",letterSpacing:"1px"}}>{level}</span>
+                                  </div>
+                                  <div style={{padding:"12px 14px",background:cfg.bg+"60"}}>
+                                    {items.map((item,i)=>(
+                                      <div key={i} style={{fontSize:"13px",color:"#3a2c1e",padding:"4px 0",borderBottom:i<items.length-1?"1px solid rgba(0,0,0,0.05)":"none",lineHeight:"1.4"}}>{item}</div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{textAlign:"center",padding:"32px 20px",color:"#9a8a74",fontSize:"12px",borderTop:"1px solid #e0d8cc",marginTop:"40px",background:"#fff"}}>
+            <p style={{margin:"0 0 4px"}}>Handout courtesy of <strong>optim8healthandwellness.com</strong></p>
+            <p style={{margin:0}}>© Copyright 2024. Intellectual property of Laura Kopec. All rights reserved.</p>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
