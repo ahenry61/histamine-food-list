@@ -106,6 +106,94 @@
       }
     };
 
+    /* ============================================================
+       IgE ALLERGY PANEL — bloodwork results
+       Flag levels: "red" = strict avoid, "orange" = caution per doctor
+       ============================================================ */
+    const allergyPanel = [
+      { key: "wheat",    name: "Wheat",      value: "2.20",  classLabel: "Class III", classDesc: "High",     flag: "red" },
+      { key: "eggwhite", name: "Egg White",  value: "0.72",  classLabel: "Class II",  classDesc: "Moderate", flag: "red" },
+      { key: "peanut",   name: "Peanut",     value: "0.32",  classLabel: "Class I",   classDesc: "Low",      flag: "red" },
+      { key: "eggyolk",  name: "Egg (Yolk)", value: "0.46",  classLabel: "Class I",   classDesc: "Low",      flag: "orange" },
+      { key: "milk",     name: "Milk",       value: "<0.10", classLabel: "Class 0",   classDesc: "Negative", flag: "none" },
+    ];
+
+    const flagConfig = {
+      red:    { color: "#ffffff", bg: "#b3261e", border: "#8c1d18", icon: "⛔" },
+      orange: { color: "#ffffff", bg: "#c2621a", border: "#9a4d13", icon: "⚠" },
+      none:   { color: "#2d7a4f", bg: "#e8f5ee", border: "#2d7a4f", icon: "✓" },
+    };
+
+    /* Foods that contain a tested allergen.
+       "contains"   = the allergen is an ingredient by definition
+       "mayContain" = commonly made with it; check the specific product/label */
+    const allergenFoods = {
+      wheat: {
+        label: "Wheat",
+        flag: "red",
+        contains: [
+          "Wheat","Wheat Germ","Durum","Bulgar","Kamut","Semolina","Spelt","Farro",
+          "Biscuits","Flatbread","Scones","Crackers",
+          "Bagel","Baguette","Bread","Croissants","Crumpets","English Muffins",
+          "Focaccia","Pita Bread","Pizza Dough","Sourdough","Breadcrumbs",
+          "All baked goods with artificial ingredients or preservatives"
+        ],
+        mayContain: [
+          "Pumpernickel","Fish Sticks","Hydrolyzed Vegetable Protein","Soy Sauce",
+          "Teriyaki","Malt Extract","Malt Syrup","Beer","Stock Cubes","Stock (Carton)",
+          "Worcestershire","Tempeh","Oats (steel cut)"
+        ]
+      },
+      eggwhite: {
+        label: "Egg White",
+        flag: "red",
+        contains: ["Egg Whites"],
+        mayContain: ["Duck Eggs","Goose Eggs","Mayonnaise","Marzipan"]
+      },
+      peanut: {
+        label: "Peanut",
+        flag: "red",
+        contains: ["Peanuts","Peanut Oil"],
+        mayContain: ["Mixed Nuts","All Nut Butters"]
+      },
+      eggyolk: {
+        label: "Egg Yolk",
+        flag: "orange",
+        contains: ["Egg Yolks Only","Mayonnaise"],
+        mayContain: ["Duck Eggs","Goose Eggs"]
+      }
+    };
+
+    // Build a fast exact-match lookup: lowercase food name -> [{label, flag, certain}]
+    const allergenIndex = (() => {
+      const idx = {};
+      const push = (food, entry) => {
+        const k = food.toLowerCase();
+        if (!idx[k]) idx[k] = [];
+        if (!idx[k].some(e => e.label === entry.label)) idx[k].push(entry);
+      };
+      for (const cfg of Object.values(allergenFoods)) {
+        cfg.contains.forEach(f => push(f, { label: cfg.label, flag: cfg.flag, certain: true }));
+        cfg.mayContain.forEach(f => push(f, { label: cfg.label, flag: cfg.flag, certain: false }));
+      }
+      return idx;
+    })();
+
+    function getAllergens(item) {
+      if (!item) return [];
+      return allergenIndex[item.toLowerCase()] || [];
+    }
+    // Highest-severity flag on an item: "red" > "orange" > null
+    function topFlag(item) {
+      const a = getAllergens(item);
+      if (a.some(x => x.flag === "red")) return "red";
+      if (a.some(x => x.flag === "orange")) return "orange";
+      return null;
+    }
+    function isHardAvoid(item) {
+      return getAllergens(item).some(x => x.flag === "red" && x.certain);
+    }
+
     const alternatives = {
       "Arugula": ["Lettuce","Watercress","Chicory"],
       "Broccoli": ["Cauliflower","Cabbage","Bok Choy"],
@@ -262,6 +350,140 @@
       Beverages:"🥤",Sweeteners:"🍯",Other:"🧂"
     };
 
+    /* ---------- Allergen UI ---------- */
+
+    function AllergenPill({ a, size = "normal" }) {
+      const cfg = flagConfig[a.flag];
+      const small = size === "small";
+      return (
+        <span style={{
+          display:"inline-flex", alignItems:"center", gap:"4px",
+          padding: small ? "1px 7px" : "5px 12px",
+          borderRadius:"20px",
+          background: a.certain ? cfg.bg : "#fff",
+          color: a.certain ? cfg.color : cfg.bg,
+          border: a.certain ? `1px solid ${cfg.border}` : `1px dashed ${cfg.bg}`,
+          fontSize: small ? "10px" : "12px",
+          fontWeight:"700", whiteSpace:"nowrap",
+          fontFamily:"Georgia,serif", letterSpacing:"0.3px"
+        }}>
+          {cfg.icon} {a.certain ? a.label : `May contain ${a.label.toLowerCase()}`}
+        </span>
+      );
+    }
+
+    function AllergenBadges({ item, size }) {
+      const list = getAllergens(item);
+      if (list.length === 0) return null;
+      return (
+        <span style={{ display:"inline-flex", flexWrap:"wrap", gap:"5px", verticalAlign:"middle" }}>
+          {list.map((a,i)=><AllergenPill key={i} a={a} size={size} />)}
+        </span>
+      );
+    }
+
+    function AllergenWarning({ item }) {
+      const list = getAllergens(item);
+      if (list.length === 0) return null;
+      const hasRed = list.some(a => a.flag === "red");
+      const certainOnes = list.filter(a => a.certain);
+      const maybeOnes = list.filter(a => !a.certain);
+      const cfg = hasRed ? flagConfig.red : flagConfig.orange;
+      return (
+        <div style={{
+          marginTop:"14px", padding:"14px 16px", borderRadius:"12px",
+          background: hasRed ? "#fdeceb" : "#fdf1e6",
+          border:`1px solid ${cfg.bg}35`, borderLeft:`4px solid ${cfg.bg}`
+        }}>
+          <div style={{display:"flex",alignItems:"center",gap:"7px",marginBottom:"8px"}}>
+            <span style={{fontSize:"17px"}}>{cfg.icon}</span>
+            <span style={{fontWeight:"700",fontSize:"12px",color:cfg.bg,textTransform:"uppercase",letterSpacing:"0.8px"}}>
+              Allergy panel flag
+            </span>
+          </div>
+          {certainOnes.length > 0 && (
+            <p style={{fontSize:"14px",color:"#3a2c1e",margin:"0 0 6px",lineHeight:"1.5"}}>
+              Contains <strong>{certainOnes.map(a=>a.label).join(", ")}</strong> — flagged on the IgE panel.
+            </p>
+          )}
+          {maybeOnes.length > 0 && (
+            <p style={{fontSize:"13px",color:"#5a4a34",margin:0,lineHeight:"1.5",fontStyle:"italic"}}>
+              Often made with {maybeOnes.map(a=>a.label.toLowerCase()).join(", ")} — check the label on the specific product.
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    function AllergyPanelCard() {
+      const [open, setOpen] = useState(false);
+      return (
+        <div style={{maxWidth:"1200px",margin:"20px auto 0",padding:"0 16px"}}>
+          <div style={{background:"#fff",borderRadius:"16px",border:"1px solid #e8dfd0",boxShadow:"0 2px 12px rgba(0,0,0,0.06)",overflow:"hidden"}}>
+            <button onClick={()=>setOpen(!open)} style={{
+              width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",
+              gap:"10px",padding:"14px 20px",background:"none",border:"none",cursor:"pointer",
+              fontFamily:"Georgia,serif",textAlign:"left"
+            }}>
+              <span style={{display:"flex",alignItems:"center",gap:"10px",flexWrap:"wrap"}}>
+                <span style={{fontSize:"18px"}}>🩸</span>
+                <span style={{fontSize:"16px",fontWeight:"600",color:"#2c2416"}}>IgE Allergy Panel</span>
+                <span style={{display:"inline-flex",gap:"5px",flexWrap:"wrap"}}>
+                  {allergyPanel.filter(p=>p.flag!=="none").map(p=>(
+                    <span key={p.key} style={{
+                      padding:"2px 9px",borderRadius:"20px",fontSize:"11px",fontWeight:"700",
+                      background:flagConfig[p.flag].bg,color:"#fff"
+                    }}>{p.name}</span>
+                  ))}
+                </span>
+              </span>
+              <span style={{color:"#7a6a54",fontSize:"18px"}}>{open?"−":"+"}</span>
+            </button>
+            {open && (
+              <div style={{padding:"0 20px 18px"}}>
+                <div style={{overflowX:"auto"}}>
+                  <table style={{width:"100%",borderCollapse:"collapse",fontSize:"13px",minWidth:"420px"}}>
+                    <thead>
+                      <tr style={{textAlign:"left",color:"#7a6a54"}}>
+                        <th style={{padding:"8px 6px",borderBottom:"1px solid #e8dfd0",fontWeight:"400"}}>Test</th>
+                        <th style={{padding:"8px 6px",borderBottom:"1px solid #e8dfd0",fontWeight:"400"}}>Result (kU/L)</th>
+                        <th style={{padding:"8px 6px",borderBottom:"1px solid #e8dfd0",fontWeight:"400"}}>Class</th>
+                        <th style={{padding:"8px 6px",borderBottom:"1px solid #e8dfd0",fontWeight:"400"}}>Flag in app</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allergyPanel.map(p=>(
+                        <tr key={p.key}>
+                          <td style={{padding:"9px 6px",borderBottom:"1px solid #f2ece2",fontWeight:"600"}}>{p.name}</td>
+                          <td style={{padding:"9px 6px",borderBottom:"1px solid #f2ece2"}}>{p.value}</td>
+                          <td style={{padding:"9px 6px",borderBottom:"1px solid #f2ece2"}}>{p.classLabel} · {p.classDesc}</td>
+                          <td style={{padding:"9px 6px",borderBottom:"1px solid #f2ece2"}}>
+                            <span style={{
+                              padding:"3px 10px",borderRadius:"20px",fontSize:"11px",fontWeight:"700",
+                              background:flagConfig[p.flag].bg,
+                              color:flagConfig[p.flag].color,
+                              border:`1px solid ${flagConfig[p.flag].border}40`
+                            }}>
+                              {flagConfig[p.flag].icon} {p.flag==="red"?"Avoid":p.flag==="orange"?"Caution":"Clear"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p style={{fontSize:"11.5px",color:"#8a7a64",marginTop:"12px",lineHeight:"1.6",fontStyle:"italic"}}>
+                  Foods containing a flagged allergen are marked throughout this list, separately from their histamine level.
+                  Dashed badges mean the food is commonly made with that allergen — check the specific product label.
+                  Follow your doctor's guidance over anything shown here.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     function getAlternatives(item, category) {
       if (alternatives[item]) return { alts: alternatives[item], specific: true };
       for (const [key, vals] of Object.entries(alternatives)) {
@@ -279,6 +501,11 @@
       if (!result) return null;
       const { alts, specific } = result;
 
+      // Never suggest something that definitely contains a red-flagged allergen
+      const kept = alts.filter(a => !isHardAvoid(a));
+      const hiddenCount = alts.length - kept.length;
+      if (kept.length === 0) return null;
+
       return (
         <div className="alt-card" style={{
           marginTop: "14px", padding: "14px 16px",
@@ -294,17 +521,30 @@
             </span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {alts.map((alt, i) => (
-              <span key={i} style={{
-                padding: "6px 13px", borderRadius: "20px",
-                background: "#fff", border: "1px solid #2d7a4f50",
-                color: "#2d7a4f", fontSize: "13px", fontWeight: "600",
-                boxShadow: "0 1px 4px rgba(45,122,79,0.1)"
-              }}>
-                ✓ {alt}
-              </span>
-            ))}
+            {kept.map((alt, i) => {
+              const flag = topFlag(alt);
+              const cfg = flag ? flagConfig[flag] : null;
+              return (
+                <span key={i} style={{
+                  display:"inline-flex", alignItems:"center", gap:"6px",
+                  padding: "6px 13px", borderRadius: "20px",
+                  background: "#fff",
+                  border: cfg ? `1px solid ${cfg.bg}70` : "1px solid #2d7a4f50",
+                  color: cfg ? "#3a2c1e" : "#2d7a4f",
+                  fontSize: "13px", fontWeight: "600",
+                  boxShadow: "0 1px 4px rgba(45,122,79,0.1)"
+                }}>
+                  {cfg ? cfg.icon : "✓"} {alt}
+                  {cfg && <AllergenBadges item={alt} size="small" />}
+                </span>
+              );
+            })}
           </div>
+          {hiddenCount > 0 && (
+            <p style={{ fontSize: "11px", color: "#b3261e", marginTop: "9px", fontStyle: "italic" }}>
+              {hiddenCount} option{hiddenCount!==1?"s":""} hidden — contains a flagged allergen
+            </p>
+          )}
           {!specific && (
             <p style={{ fontSize: "11px", color: "#5a9a74", marginTop: "9px", fontStyle: "italic" }}>
               General low-histamine options from the same food group
@@ -318,6 +558,7 @@
       const [search, setSearch] = useState("");
       const [activeCategory, setActiveCategory] = useState("All");
       const [activeLevel, setActiveLevel] = useState("All");
+      const [allergenOnly, setAllergenOnly] = useState(false);
 
       const searchResults = useMemo(() => {
         if (!search.trim()) return null;
@@ -342,7 +583,7 @@
         <div style={{fontFamily:"Georgia,'Times New Roman',serif",minHeight:"100vh",background:"#f5f0e8",color:"#2c2416"}}>
           {/* Header */}
           <div style={{background:"linear-gradient(135deg,#1a3c2e 0%,#2d5a40 50%,#1a3c2e 100%)",padding:"40px 24px 32px",textAlign:"center"}}>
-            <p style={{color:"#a8c5b0",fontSize:"12px",letterSpacing:"4px",textTransform:"uppercase",margin:"0 0 8px"}}>OPTIM8 HEALTH & WELLNESS</p>
+            <p style={{color:"#a8c5b0",fontSize:"12px",letterSpacing:"4px",textTransform:"uppercase",margin:"0 0 8px"}}>OPTIM8 HEALTH &amp; WELLNESS</p>
             <h1 style={{margin:"0 0 8px",fontSize:"clamp(26px,5vw,46px)",fontWeight:"400",color:"#f0e6d0",letterSpacing:"2px"}}>The Histamine Food List</h1>
             <p style={{color:"#8aad96",margin:"0 0 32px",fontSize:"15px",fontStyle:"italic"}}>Know what you eat · Manage your symptoms</p>
             <div style={{maxWidth:"520px",margin:"0 auto",position:"relative"}}>
@@ -357,13 +598,23 @@
           </div>
 
           {/* Legend */}
-          <div style={{background:"#fff",borderBottom:"1px solid #e0d8cc",padding:"12px 20px",display:"flex",gap:"8px",flexWrap:"wrap",justifyContent:"center"}}>
-            {levels.map(lv=>(
-              <span key={lv} style={{display:"inline-flex",alignItems:"center",gap:"6px",padding:"5px 12px",borderRadius:"20px",background:levelConfig[lv].bg,color:levelConfig[lv].color,fontSize:"13px",fontWeight:"600",border:`1px solid ${levelConfig[lv].color}30`}}>
-                {levelConfig[lv].label}
-              </span>
-            ))}
+          <div style={{background:"#fff",borderBottom:"1px solid #e0d8cc",padding:"12px 20px"}}>
+            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",justifyContent:"center"}}>
+              {levels.map(lv=>(
+                <span key={lv} style={{display:"inline-flex",alignItems:"center",gap:"6px",padding:"5px 12px",borderRadius:"20px",background:levelConfig[lv].bg,color:levelConfig[lv].color,fontSize:"13px",fontWeight:"600",border:`1px solid ${levelConfig[lv].color}30`}}>
+                  {levelConfig[lv].label}
+                </span>
+              ))}
+            </div>
+            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",justifyContent:"center",alignItems:"center",marginTop:"10px",paddingTop:"10px",borderTop:"1px dashed #ece4d8"}}>
+              <span style={{fontSize:"12px",color:"#7a6a54",fontStyle:"italic"}}>Allergy panel:</span>
+              <AllergenPill a={{label:"Contains allergen", flag:"red", certain:true}} />
+              <AllergenPill a={{label:"Egg yolk (caution)", flag:"orange", certain:true}} />
+              <AllergenPill a={{label:"allergen", flag:"red", certain:false}} />
+            </div>
           </div>
+
+          <AllergyPanelCard />
 
           <div style={{maxWidth:"1200px",margin:"0 auto",padding:"24px 16px"}}>
             {searchResults !== null ? (
@@ -381,15 +632,21 @@
                   <div style={{display:"grid",gap:"16px"}}>
                     {searchResults.map(({item,level,category},i)=>{
                       const cfg=levelConfig[level];
+                      const flag=topFlag(item);
+                      const fcfg=flag?flagConfig[flag]:null;
                       return (
-                        <div key={i} style={{background:"#fff",borderRadius:"16px",padding:"18px 20px",border:`1px solid ${cfg.color}25`,borderLeft:`4px solid ${cfg.color}`,boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+                        <div key={i} style={{background:"#fff",borderRadius:"16px",padding:"18px 20px",border:`1px solid ${cfg.color}25`,borderLeft:`4px solid ${fcfg?fcfg.bg:cfg.color}`,boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>
                             <div>
                               <span style={{fontSize:"20px",fontWeight:"600",color:"#2c2416"}}>{item}</span>
                               <span style={{marginLeft:"10px",fontSize:"13px",color:"#9a8a74"}}>{categoryIcons[category]} {category}</span>
                             </div>
-                            <span style={{padding:"6px 14px",borderRadius:"20px",background:cfg.bg,color:cfg.color,fontSize:"13px",fontWeight:"700",border:`1px solid ${cfg.color}40`,whiteSpace:"nowrap"}}>{cfg.label}</span>
+                            <div style={{display:"flex",gap:"6px",flexWrap:"wrap",alignItems:"center"}}>
+                              <AllergenBadges item={item} />
+                              <span style={{padding:"6px 14px",borderRadius:"20px",background:cfg.bg,color:cfg.color,fontSize:"13px",fontWeight:"700",border:`1px solid ${cfg.color}40`,whiteSpace:"nowrap"}}>{cfg.label}</span>
+                            </div>
                           </div>
+                          <AllergenWarning item={item} />
                           {needsAlts(level) && <AlternativesBox item={item} category={category} />}
                         </div>
                       );
@@ -413,12 +670,19 @@
                       {lv==="All"?"All Levels":lv}
                     </button>
                   ))}
+                  <button onClick={()=>setAllergenOnly(!allergenOnly)} style={{padding:"6px 14px",borderRadius:"20px",border:"1px solid",cursor:"pointer",fontSize:"12px",fontFamily:"Georgia,serif",marginLeft:"4px",background:allergenOnly?"#b3261e":"transparent",color:allergenOnly?"#fff":"#b3261e",borderColor:allergenOnly?"#8c1d18":"#b3261e70",fontWeight:allergenOnly?"700":"400"}}>
+                    ⛔ Allergen flagged only
+                  </button>
                 </div>
                 <div style={{display:"grid",gap:"24px"}}>
                   {Object.entries(foodData).filter(([cat])=>activeCategory==="All"||cat===activeCategory).map(([cat,catData])=>{
+                    const visibleItems = (lv) => {
+                      const items = catData[lv] || [];
+                      return allergenOnly ? items.filter(it => topFlag(it)) : items;
+                    };
                     const filteredLevels=levels.filter(lv=>{
                       if(activeLevel!=="All"&&lv!==activeLevel)return false;
-                      return catData[lv]&&catData[lv].length>0;
+                      return visibleItems(lv).length>0;
                     });
                     if(filteredLevels.length===0)return null;
                     return (
@@ -428,19 +692,33 @@
                           <h2 style={{margin:0,color:"#f0e6d0",fontSize:"22px",fontWeight:"400",letterSpacing:"1px"}}>{cat}</h2>
                         </div>
                         <div style={{overflowX:"auto"}}>
-                          <div style={{display:"grid",gridTemplateColumns:`repeat(${filteredLevels.length},minmax(140px,1fr))`,minWidth:filteredLevels.length>3?"600px":"auto"}}>
+                          <div style={{display:"grid",gridTemplateColumns:`repeat(${filteredLevels.length},minmax(150px,1fr))`,minWidth:filteredLevels.length>3?"640px":"auto"}}>
                             {filteredLevels.map(level=>{
                               const cfg=levelConfig[level];
-                              const items=catData[level]||[];
+                              const items=visibleItems(level);
                               return (
                                 <div key={level} style={{borderRight:"1px solid #f0e8dc"}}>
                                   <div style={{background:cfg.bg,padding:"12px 16px",borderBottom:`2px solid ${cfg.color}40`,textAlign:"center"}}>
                                     <span style={{color:cfg.color,fontWeight:"700",fontSize:"13px",textTransform:"uppercase",letterSpacing:"1px"}}>{level}</span>
                                   </div>
                                   <div style={{padding:"12px 14px",background:cfg.bg+"60"}}>
-                                    {items.map((item,i)=>(
-                                      <div key={i} style={{fontSize:"13px",color:"#3a2c1e",padding:"4px 0",borderBottom:i<items.length-1?"1px solid rgba(0,0,0,0.05)":"none",lineHeight:"1.4"}}>{item}</div>
-                                    ))}
+                                    {items.map((item,i)=>{
+                                      const flag=topFlag(item);
+                                      const fcfg=flag?flagConfig[flag]:null;
+                                      return (
+                                        <div key={i} style={{
+                                          fontSize:"13px",color:"#3a2c1e",padding:"4px 0",
+                                          borderBottom:i<items.length-1?"1px solid rgba(0,0,0,0.05)":"none",
+                                          lineHeight:"1.4"
+                                        }}>
+                                          <span style={{
+                                            color: fcfg ? fcfg.bg : "#3a2c1e",
+                                            fontWeight: fcfg ? "700" : "400"
+                                          }}>{item}</span>
+                                          {fcfg && <span style={{marginLeft:"6px",display:"inline-block"}}><AllergenBadges item={item} size="small" /></span>}
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               );
